@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SystemSolve</title>
+<style>
+/* ── Variables ── */
+:root {
+  --bg:          #f7f9fc;
+  --surface:     #ffffff;
+  --surface-alt: #eef3fb;
+  --border:      #d4e2f4;
+  --blue-100:    #dbeafe;
+  --blue-200:    #bfdbfe;
+  --blue-300:    #93c5fd;
+  --blue-400:    #60a5fa;
+  --blue-500:    #3b82f6;
+  --blue-600:    #2563eb;
+  --text-main:   #1e3353;
+  --text-muted:  #607b9b;
+  --text-light:  #8faec8;
+  --radius-sm:   6px;
+  --radius-md:   12px;
+  --radius-lg:   20px;
+  --shadow:      0 2px 20px rgba(59,130,246,0.09);
+  --shadow-lg:   0 4px 28px rgba(59,130,246,0.14);
+  --transition:  0.2s ease;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  background: var(--bg);
+  min-height: 100vh;
+  padding: 40px 20px 60px;
+  color: var(--text-main);
+  line-height: 1.65;
+}
+/* ── Contenedor ── */
+.contenedor {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+/* ── Encabezado ── */
+.encabezado {
+  background: linear-gradient(135deg, #eef6ff 0%, #dbeafe 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 44px 40px 28px;
+  text-align: center;
+}
+h1 {
+  font-size: 2.3rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+.subtitulo {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  letter-spacing: 0.2px;
+}
+/* ── Formulario ── */
+.formulario {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+  padding: 32px 40px;
+  border-bottom: 1px solid var(--border);
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  font-family: 'Courier New', monospace;
+  color: var(--text-main);
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+input::placeholder { color: var(--text-light); }
+input:focus, select:focus {
+  border-color: var(--blue-400);
+  box-shadow: 0 0 0 3px rgba(147,197,253,0.3);
+  background: var(--surface);
+}
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238faec8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  padding-right: 36px;
+  cursor: pointer;
+  font-family: inherit;
+}
+button {
+  padding: 12px 26px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: var(--blue-500);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+button:hover {
+  background: var(--blue-600);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-1px);
+}
+button:active { transform: translateY(0); box-shadow: none; }
+/* ── Panel resultado (izq + der) ── */
+.panel-resultado {
+  display: flex;
+  gap: 0;
+  align-items: flex-start;
+  min-height: 300px;
+}
+/* ── Columna izquierda: solución + procedimiento ── */
+.col-solucion {
+  flex: 1 1 0;
+  padding: 36px 32px 40px;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.resultado-cabeza {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.solucion-badge {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--blue-600);
+  font-family: 'Courier New', monospace;
+  margin-bottom: 6px;
+}
+.tipo-badge {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  letter-spacing: 0.2px;
+}
+.proc-titulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+/* ── Pasos ── */
+.paso {
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.paso-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-alt);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.paso-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--blue-200);
+  color: var(--blue-600);
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: 50%;
+  font-family: 'Courier New', monospace;
+  flex-shrink: 0;
+}
+.paso-titulo {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.paso-body {
+  padding: 14px 16px;
+  background: var(--surface);
+}
+.linea-mat {
+  font-family: 'Courier New', monospace;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  padding: 2px 0;
+  line-height: 1.7;
+}
+.nota {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-left: 3px solid var(--blue-300);
+  padding: 7px 10px;
+  margin-top: 10px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-style: italic;
+}
+/* ── Columna derecha: gráfica ── */
+.col-grafica {
+  width: 460px;
+  flex-shrink: 0;
+  padding: 36px 32px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.graf-titulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+canvas {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  width: 100%;
+  height: auto;
+  box-shadow: var(--shadow);
+}
+.leyenda {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ley-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.ley-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .formulario {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .formulario button { grid-column: 1 / -1; }
+  .panel-resultado { flex-direction: column; }
+  .col-solucion { border-right: none; border-bottom: 1px solid var(--border); padding: 28px 24px; }
+  .col-grafica  { width: 100%; padding: 28px 24px 36px; }
+}
+@media (max-width: 540px) {
+  .encabezado { padding: 30px 20px 20px; }
+  h1          { font-size: 1.7rem; }
+  .formulario { grid-template-columns: 1fr; padding: 24px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <!-- Encabezado -->
+  <div class="encabezado">
+    <h1>SystemSolve</h1>
+    <p class="subtitulo">Resolución de Sistemas de Ecuaciones 2×2</p>
+  </div>
+  <!-- Formulario -->
+  <div class="formulario">
+    <div class="campo">
+      <label for="ecuacion1">Ecuación 1</label>
+      <input type="text" id="ecuacion1" placeholder="Ejemplo: 2x+y=5">
+    </div>
+    <div class="campo">
+      <label for="ecuacion2">Ecuación 2</label>
+      <input type="text" id="ecuacion2" placeholder="Ejemplo: x-y=1">
+    </div>
+    <div class="campo">
+      <label for="metodo">Método de resolución</label>
+      <select id="metodo">
+        <option value="igualacion">Igualación</option>
+        <option value="sustitucion">Sustitución</option>
+        <option value="eliminacion">Eliminación</option>
+      </select>
+    </div>
+    <button type="button" onclick="resolverSistema()">Resolver sistema</button>
+  </div>
+  <!-- Panel resultado + gráfica -->
+  <div class="panel-resultado" id="panelResultado" style="display:none;">
+    <!-- Columna izquierda: resultado y procedimiento -->
+    <div class="col-solucion">
+      <div class="resultado-cabeza">
+        <div class="solucion-badge" id="solucion"></div>
+        <div class="tipo-badge" id="tipoSolucion"></div>
+      </div>
+      <div class="procedimiento-wrap">
+        <h3 class="proc-titulo">Procedimiento paso a paso</h3>
+        <div id="procedimiento"></div>
+      </div>
+    </div>
+    <!-- Columna derecha: gráfica -->
+    <div class="col-grafica">
+      <h3 class="graf-titulo">Gráfica</h3>
+      <canvas id="canvasGrafica" width="420" height="420"></canvas>
+      <div class="leyenda">
+        <span class="ley-item"><span class="ley-color" style="background:#3b82f6"></span>Ecuación 1</span>
+        <span class="ley-item"><span class="ley-color" style="background:#93c5fd"></span>Ecuación 2</span>
+        <span class="ley-item"><span class="ley-color" style="background:#1e3353; border-radius:50%"></span>Intersección</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ── Utilidades numéricas ── */
+function frac(num, den) {
+  if (den === 0) return "∞";
+  const g = gcd(Math.abs(Math.round(num * 1e9)), Math.abs(Math.round(den * 1e9)));
+  const n = Math.round(num * 1e9) / g;
+  const d = Math.round(den * 1e9) / g;
+  if (d === 1) return `${n}`;
+  if (d === -1) return `${-n}`;
+  return d < 0 ? `${-n}/${-d}` : `${n}/${d}`;
+}
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+function fmt(n) {
+  const r = parseFloat(n.toFixed(4));
+  return Number.isInteger(r) ? r.toString() : r.toString();
+}
+
+function coefStr(c, variable, first) {
+  if (c === 0) return "";
+  const abs = Math.abs(c);
+  const sign = c < 0 ? "−" : (first ? "" : "+");
+  const coef = abs === 1 ? "" : abs;
+  return `${sign}${coef}${variable}`;
+}
+
+function ecStr(a, b, c) {
+  let s = coefStr(a, "x", true) || (b !== 0 ? "" : "0");
+  s += coefStr(b, "y", s === "");
+  return `${s} = ${fmt(c)}`;
+}
+
+/* ── Convertir texto a coeficientes ── */
+function convertirEcuacion(eq) {
+  let partes = eq.split("=");
+  if (partes.length !== 2) return null;
+  let izquierda = partes[0];
+  let derecha = parseFloat(partes[1]);
+  if (isNaN(derecha)) return null;
+
+  let a = 0, b = 0;
+
+  let matchX = izquierda.match(/([+\-]?\d*\.?\d*)x/);
+  if (matchX) {
+    let v = matchX[1];
+    a = (v === "" || v === "+") ? 1 : (v === "-") ? -1 : parseFloat(v);
+  }
+
+  let matchY = izquierda.match(/([+\-]?\d*\.?\d*)y/);
+  if (matchY) {
+    let v = matchY[1];
+    b = (v === "" || v === "+") ? 1 : (v === "-") ? -1 : parseFloat(v);
+  }
+
+  return { a, b, c: derecha };
+}
+
+/* ── Procedimientos detallados ── */
+function pasoHTML(num, titulo, contenido) {
+  return `<div class="paso"><div class="paso-header"><span class="paso-num">${num}</span><span class="paso-titulo">${titulo}</span></div><div class="paso-body">${contenido}</div></div>`;
+}
+
+function linea(texto) { return `<p class="linea-mat">${texto}</p>`; }
+function nota(texto)  { return `<p class="nota">${texto}</p>`; }
+
+function procedimientoIgualacion(a1, b1, c1, a2, b2, c2, x, y, D) {
+  const y1_expr = b1 !== 0
+    ? `y = (${fmt(c1)} − ${fmt(a1)}x) / ${fmt(b1)}`
+    : `No se puede despejar y en la ecuación 1 (b₁ = 0)`;
+  const y2_expr = b2 !== 0
+    ? `y = (${fmt(c2)} − ${fmt(a2)}x) / ${fmt(b2)}`
+    : `No se puede despejar y en la ecuación 2 (b₂ = 0)`;
+
+  const coefX_izq = b1 * a2 - b2 * a1;
+  const const_der = b1 * c2 - b2 * c1;
+
+  return `
+    ${pasoHTML(1, "Escribir el sistema en forma estándar",
+      linea(`Ecuación 1: ${ecStr(a1, b1, c1)}`) +
+      linea(`Ecuación 2: ${ecStr(a2, b2, c2)}`) +
+      nota("Identificamos los coeficientes: a₁=${fmt(a1)}, b₁=${fmt(b1)}, c₁=${fmt(c1)} · a₂=${fmt(a2)}, b₂=${fmt(b2)}, c₂=${fmt(c2)}")
+    )}
+    ${pasoHTML(2, "Despejar y en ambas ecuaciones",
+      linea(`De la Ecuación 1:`) +
+      linea(`${fmt(a1)}x + ${fmt(b1)}y = ${fmt(c1)}`) +
+      linea(`${fmt(b1)}y = ${fmt(c1)} − ${fmt(a1)}x`) +
+      linea(y1_expr) +
+      `<br>` +
+      linea(`De la Ecuación 2:`) +
+      linea(`${fmt(a2)}x + ${fmt(b2)}y = ${fmt(c2)}`) +
+      linea(`${fmt(b2)}y = ${fmt(c2)} − ${fmt(a2)}x`) +
+      linea(y2_expr) +
+      nota("Hemos expresado y en función de x en ambas ecuaciones.")
+    )}
+    ${pasoHTML(3, "Igualar ambas expresiones de y",
+      linea(`(${fmt(c1)} − ${fmt(a1)}x) / ${fmt(b1)}  =  (${fmt(c2)} − ${fmt(a2)}x) / ${fmt(b2)}`) +
+      nota("Como las dos expresiones representan la misma y, podemos igualarlas y resolver para x.")
+    )}
+    ${pasoHTML(4, "Multiplicar en cruz para eliminar denominadores",
+      linea(`${fmt(b2)} · (${fmt(c1)} − ${fmt(a1)}x) = ${fmt(b1)} · (${fmt(c2)} − ${fmt(a2)}x)`) +
+      linea(`${fmt(b2 * c1)} − ${fmt(b2 * a1)}x = ${fmt(b1 * c2)} − ${fmt(b1 * a2)}x`) +
+      linea(`${fmt(b1 * a2 - b2 * a1)}x = ${fmt(b1 * c2)} − ${fmt(b2 * c1)}`) +
+      linea(`${fmt(coefX_izq)}x = ${fmt(const_der)}`)
+    )}
+    ${pasoHTML(5, "Resolver x",
+      linea(`x = ${fmt(const_der)} / ${fmt(coefX_izq)}`) +
+      linea(`x = ${fmt(x)}`)
+    )}
+    ${pasoHTML(6, "Sustituir x en la expresión de y (Ecuación 1)",
+      linea(`y = (${fmt(c1)} − ${fmt(a1)} · ${fmt(x)}) / ${fmt(b1)}`) +
+      linea(`y = (${fmt(c1)} − ${fmt(a1 * x)}) / ${fmt(b1)}`) +
+      linea(`y = ${fmt(c1 - a1 * x)} / ${fmt(b1)}`) +
+      linea(`y = ${fmt(y)}`)
+    )}
+    ${pasoHTML(7, "Verificar la solución",
+      linea(`Ecuación 1: ${fmt(a1)}(${fmt(x)}) + ${fmt(b1)}(${fmt(y)}) = ${fmt(a1*x + b1*y)}  ✓  (debe ser ${fmt(c1)})`) +
+      linea(`Ecuación 2: ${fmt(a2)}(${fmt(x)}) + ${fmt(b2)}(${fmt(y)}) = ${fmt(a2*x + b2*y)}  ✓  (debe ser ${fmt(c2)})`)
+    )}
+  `;
+}
+
+function procedimientoSustitucion(a1, b1, c1, a2, b2, c2, x, y, D) {
+  const D_sust = a2 * b1 - b2 * a1;
+  const RHS = c2 * b1 - b2 * c1;
+  const yDespejado = `(${fmt(c1)} − ${fmt(a1)}x) / ${fmt(b1)}`;
+
+  return `
+    ${pasoHTML(1, "Escribir el sistema",
+      linea(`Ecuación 1: ${ecStr(a1, b1, c1)}`) +
+      linea(`Ecuación 2: ${ecStr(a2, b2, c2)}`)
+    )}
+    ${pasoHTML(2, "Despejar y de la Ecuación 1",
+      linea(`${fmt(a1)}x + ${fmt(b1)}y = ${fmt(c1)}`) +
+      linea(`${fmt(b1)}y = ${fmt(c1)} − ${fmt(a1)}x`) +
+      linea(`y = ${yDespejado}`) +
+      nota("Elegimos despejar y en la Ecuación 1 por ser más sencillo.")
+    )}
+    ${pasoHTML(3, "Sustituir la expresión de y en la Ecuación 2",
+      linea(`${fmt(a2)}x + ${fmt(b2)} · [ ${yDespejado} ] = ${fmt(c2)}`) +
+      nota("Reemplazamos y por la expresión obtenida. Ahora la ecuación solo tiene x.")
+    )}
+    ${pasoHTML(4, "Expandir y simplificar",
+      linea(`${fmt(a2)}x + ${fmt(b2 * c1 / b1)}  − ${fmt(b2 * a1 / b1)}x = ${fmt(c2)}`) +
+      linea(`Multiplicando toda la ecuación por ${fmt(b1)}:`) +
+      linea(`${fmt(a2 * b1)}x + ${fmt(b2 * c1)} − ${fmt(b2 * a1)}x = ${fmt(c2 * b1)}`) +
+      linea(`${fmt(D_sust)}x = ${fmt(RHS)}`)
+    )}
+    ${pasoHTML(5, "Resolver x",
+      linea(`x = ${fmt(RHS)} / ${fmt(D_sust)}`) +
+      linea(`x = ${fmt(x)}`)
+    )}
+    ${pasoHTML(6, "Sustituir x en la expresión de y",
+      linea(`y = (${fmt(c1)} − ${fmt(a1)} · ${fmt(x)}) / ${fmt(b1)}`) +
+      linea(`y = (${fmt(c1 - a1 * x)}) / ${fmt(b1)}`) +
+      linea(`y = ${fmt(y)}`)
+    )}
+    ${pasoHTML(7, "Verificar la solución",
+      linea(`Ecuación 1: ${fmt(a1)}(${fmt(x)}) + ${fmt(b1)}(${fmt(y)}) = ${fmt(a1*x + b1*y)}  ✓  (debe ser ${fmt(c1)})`) +
+      linea(`Ecuación 2: ${fmt(a2)}(${fmt(x)}) + ${fmt(b2)}(${fmt(y)}) = ${fmt(a2*x + b2*y)}  ✓  (debe ser ${fmt(c2)})`)
+    )}
+  `;
+}
+
+function procedimientoEliminacion(a1, b1, c1, a2, b2, c2, x, y, D) {
+  const m1 = b2, m2 = b1;
+  const na1 = a1 * m1, nb1 = b1 * m1, nc1 = c1 * m1;
+  const na2 = a2 * m2, nb2 = b2 * m2, nc2 = c2 * m2;
+  const Dx = (c1 * b2) - (c2 * b1);
+  const Dy = (a1 * c2) - (a2 * c1);
+
+  return `
+    ${pasoHTML(1, "Escribir el sistema",
+      linea(`Ecuación 1: ${ecStr(a1, b1, c1)}`) +
+      linea(`Ecuación 2: ${ecStr(a2, b2, c2)}`) +
+      nota("Queremos eliminar y. Para eso igualamos sus coeficientes multiplicando cada ecuación.")
+    )}
+    ${pasoHTML(2, "Calcular el determinante del sistema",
+      linea(`El determinante D se calcula con los coeficientes de x e y:`) +
+      linea(`D = (a₁ · b₂) − (a₂ · b₁)`) +
+      linea(`D = (${fmt(a1)} · ${fmt(b2)}) − (${fmt(a2)} · ${fmt(b1)})`) +
+      linea(`D = ${fmt(a1 * b2)} − ${fmt(a2 * b1)}`) +
+      linea(`D = ${fmt(D)}`) +
+      nota("Como D ≠ 0, el sistema tiene solución única.")
+    )}
+    ${pasoHTML(3, `Multiplicar para igualar coeficientes de y`,
+      linea(`Ecuación 1 × ${fmt(m1)}:  ${fmt(na1)}x + ${fmt(nb1)}y = ${fmt(nc1)}`) +
+      linea(`Ecuación 2 × ${fmt(m2)}:  ${fmt(na2)}x + ${fmt(nb2)}y = ${fmt(nc2)}`) +
+      nota(`Multiplicamos para que el coeficiente de y sea igual en ambas (${fmt(nb1)} = ${fmt(nb2)}) y podamos eliminarlo.`)
+    )}
+    ${pasoHTML(4, "Restar las ecuaciones para eliminar y",
+      linea(`(${fmt(na1)}x + ${fmt(nb1)}y) − (${fmt(na2)}x + ${fmt(nb2)}y) = ${fmt(nc1)} − ${fmt(nc2)}`) +
+      linea(`(${fmt(na1)} − ${fmt(na2)})x + (${fmt(nb1)} − ${fmt(nb2)})y = ${fmt(nc1 - nc2)}`) +
+      linea(`${fmt(na1 - na2)}x = ${fmt(nc1 - nc2)}`) +
+      nota("El término en y se cancela.")
+    )}
+    ${pasoHTML(5, "Resolver x con la Regla de Cramer",
+      linea(`Dx = (c₁ · b₂) − (c₂ · b₁)`) +
+      linea(`Dx = (${fmt(c1)} · ${fmt(b2)}) − (${fmt(c2)} · ${fmt(b1)}) = ${fmt(Dx)}`) +
+      linea(`x = Dx / D = ${fmt(Dx)} / ${fmt(D)} = ${fmt(x)}`)
+    )}
+    ${pasoHTML(6, "Resolver y con la Regla de Cramer",
+      linea(`Dy = (a₁ · c₂) − (a₂ · c₁)`) +
+      linea(`Dy = (${fmt(a1)} · ${fmt(c2)}) − (${fmt(a2)} · ${fmt(c1)}) = ${fmt(Dy)}`) +
+      linea(`y = Dy / D = ${fmt(Dy)} / ${fmt(D)} = ${fmt(y)}`)
+    )}
+    ${pasoHTML(7, "Verificar la solución",
+      linea(`Ecuación 1: ${fmt(a1)}(${fmt(x)}) + ${fmt(b1)}(${fmt(y)}) = ${fmt(a1*x + b1*y)}  ✓  (debe ser ${fmt(c1)})`) +
+      linea(`Ecuación 2: ${fmt(a2)}(${fmt(x)}) + ${fmt(b2)}(${fmt(y)}) = ${fmt(a2*x + b2*y)}  ✓  (debe ser ${fmt(c2)})`)
+    )}
+  `;
+}
+
+/* ── Función principal ── */
+function resolverSistema() {
+  let eq1 = document.getElementById("ecuacion1").value.replace(/\s/g, "");
+  let eq2 = document.getElementById("ecuacion2").value.replace(/\s/g, "");
+  let metodo = document.getElementById("metodo").value;
+
+  let datos1 = convertirEcuacion(eq1);
+  let datos2 = convertirEcuacion(eq2);
+
+  const solEl   = document.getElementById("solucion");
+  const tipoEl  = document.getElementById("tipoSolucion");
+  const procEl  = document.getElementById("procedimiento");
+  const panel   = document.getElementById("panelResultado");
+
+  if (!datos1 || !datos2) {
+    solEl.innerHTML  = "Ecuaciones inválidas.";
+    tipoEl.innerHTML = "Revisa el formato: usa la forma ax+by=c";
+    procEl.innerHTML = "";
+    panel.style.display = "flex";
+    return;
+  }
+
+  const { a: a1, b: b1, c: c1 } = datos1;
+  const { a: a2, b: b2, c: c2 } = datos2;
+  const D = (a1 * b2) - (a2 * b1);
+
+  let x = 0, y = 0;
+  let solucionTexto = "", tipoTexto = "", procedimiento = "";
+
+  if (D === 0) {
+    const Dx = (c1 * b2) - (c2 * b1);
+    const Dy = (a1 * c2) - (a2 * c1);
+    if (Dx === 0 && Dy === 0) {
+      tipoTexto    = "Sistema compatible indeterminado";
+      solucionTexto = "Las rectas coinciden — infinitas soluciones";
+      procedimiento = `<div class="paso"><div class="paso-header"><span class="paso-num">!</span><span class="paso-titulo">Sistema Compatible Indeterminado</span></div><div class="paso-body"><p class="linea-mat">D = 0, Dx = 0, Dy = 0</p><p class="nota">Las dos ecuaciones representan la misma recta. Cualquier punto sobre esa recta es solución, por lo que hay infinitas soluciones posibles.</p></div></div>`;
+    } else {
+      tipoTexto    = "Sistema incompatible";
+      solucionTexto = "Las rectas son paralelas — sin solución";
+      procedimiento = `<div class="paso"><div class="paso-header"><span class="paso-num">!</span><span class="paso-titulo">Sistema Incompatible</span></div><div class="paso-body"><p class="linea-mat">D = 0, pero Dx ≠ 0 o Dy ≠ 0</p><p class="nota">Las rectas son paralelas y nunca se intersectan. No existe ningún par (x, y) que satisfaga ambas ecuaciones simultáneamente.</p></div></div>`;
+    }
+  } else {
+    x = ((c1 * b2) - (c2 * b1)) / D;
+    y = ((a1 * c2) - (a2 * c1)) / D;
+    tipoTexto    = "Sistema compatible determinado — solución única";
+    solucionTexto = `x = ${fmt(x)}   ·   y = ${fmt(y)}`;
+
+    if (metodo === "igualacion")
+      procedimiento = procedimientoIgualacion(a1, b1, c1, a2, b2, c2, x, y, D);
+    else if (metodo === "sustitucion")
+      procedimiento = procedimientoSustitucion(a1, b1, c1, a2, b2, c2, x, y, D);
+    else
+      procedimiento = procedimientoEliminacion(a1, b1, c1, a2, b2, c2, x, y, D);
+  }
+
+  solEl.innerHTML  = solucionTexto;
+  tipoEl.innerHTML = tipoTexto;
+  procEl.innerHTML = procedimiento;
+  panel.style.display = "flex";
+
+  dibujarGrafica(a1, b1, c1, a2, b2, c2, x, y, D);
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ── Gráfica mejorada ── */
+function dibujarGrafica(a1, b1, c1, a2, b2, c2, x, y, D) {
+  const canvas = document.getElementById("canvasGrafica");
+  const ctx    = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const escala = 35;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = "#f7f9fc";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "#dbeafe";
+  ctx.lineWidth = 0.8;
+  for (let gx = cx % escala; gx < W; gx += escala) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = cy % escala; gy < H; gy += escala) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#93c5fd";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+
+  ctx.fillStyle = "#8faec8";
+  ctx.font = "11px Georgia";
+  ctx.textAlign = "center";
+  for (let i = -8; i <= 8; i++) {
+    if (i === 0) continue;
+    const px = cx + i * escala;
+    const py = cy + i * escala;
+    if (px > 5 && px < W - 5) { ctx.fillText(i, px, cy + 14); }
+    if (py > 5 && py < H - 5) { ctx.fillText(-i, cx - 14, py + 4); }
+  }
+  ctx.fillStyle = "#607b9b";
+  ctx.font = "bold 12px Georgia";
+  ctx.fillText("x", W - 10, cy - 6);
+  ctx.fillText("y", cx + 10, 12);
+
+  dibujarRectaMejorada(ctx, a1, b1, c1, cx, cy, escala, W, H, "#3b82f6", "Ec. 1");
+  dibujarRectaMejorada(ctx, a2, b2, c2, cx, cy, escala, W, H, "#93c5fd", "Ec. 2");
+
+  if (D !== 0) {
+    const px = cx + x * escala;
+    const py = cy - y * escala;
+    ctx.beginPath();
+    ctx.arc(px, py, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e3353";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#1e3353";
+    ctx.font = "bold 12px Georgia";
+    ctx.textAlign = "left";
+    const label = `(${fmt(x)}, ${fmt(y)})`;
+    const lx = px + 9, ly = py - 9;
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillRect(lx - 3, ly - 13, ctx.measureText(label).width + 6, 17);
+    ctx.fillStyle = "#1e3353";
+    ctx.fillText(label, lx, ly);
+  }
+}
+
+function dibujarRectaMejorada(ctx, a, b, c, cx, cy, escala, W, H, color, label) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([]);
+
+  let puntos = [];
+  if (b !== 0) {
+    [-cx / escala, (W - cx) / escala].forEach(xv => {
+      const yv = (c - a * xv) / b;
+      puntos.push([cx + xv * escala, cy - yv * escala]);
+    });
+  } else if (a !== 0) {
+    const xv = c / a;
+    const px = cx + xv * escala;
+    puntos = [[px, 0], [px, H]];
+  }
+
+  if (puntos.length === 2) {
+    ctx.beginPath();
+    ctx.moveTo(puntos[0][0], puntos[0][1]);
+    ctx.lineTo(puntos[1][0], puntos[1][1]);
+    ctx.stroke();
+
+    ctx.font = "bold 11px Georgia";
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    const midX = (puntos[0][0] + puntos[1][0]) / 2;
+    const midY = (puntos[0][1] + puntos[1][1]) / 2;
+    ctx.fillText(label, Math.min(Math.max(midX + 6, 4), W - 40), Math.min(Math.max(midY - 6, 14), H - 4));
+  }
+}
+</script>
+</body>
+</html>
